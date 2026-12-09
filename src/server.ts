@@ -2,6 +2,7 @@
 // context until the skill is loaded. Type-only imports keep the package free of runtime dependencies.
 import { fileURLToPath } from "node:url"
 import type { Plugin, Skill } from "@opencode/plugin"
+import { COST_SKILL_ID } from "./skill"
 
 const CONTENT = `Tokscope doesn't price anything; it adds up the cost OpenCode records on each request.
 
@@ -16,7 +17,7 @@ export default {
   async setup(context) {
     await context.skill.transform((editor) => {
       editor.add({
-        id: "tokscope-costs",
+        id: COST_SKILL_ID,
         name: "Tokscope costs",
         description: `Where Tokscope's cost figures come from. Use when asked about Tokscope costs, prices, or "-".`,
         // A flat file name, so the host does not list the bundle's neighbours as skill files.

@@ -35,7 +35,7 @@ opencode plugin remove opencode-tokscope
 opencode plugin add opencode-tokscope
 ```
 
-Skip this and everything works except the skill.
+Skip this and everything works except the skill; the page then ends with a one-line reminder until the entry moves.
 
 ## Use
 

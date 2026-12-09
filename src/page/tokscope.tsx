@@ -5,6 +5,7 @@ import { createEffect, createMemo, createSignal, Match, Show, Switch } from "sol
 import { DEFAULT_FILTERS, rangeStartMs, type Filters, type RangeFilter, type ScopeFilter } from "../filters"
 import { modelDisplayName } from "../format"
 import type { HistoryService, ViewState } from "../history/service"
+import { COST_SKILL_HINT, costSkillMissing } from "../skill"
 import { Spinner } from "../spinner"
 import { modelRows, dailySeries, type ModelRow } from "../stats"
 import { Header } from "./header"
@@ -39,6 +40,8 @@ export function TokscopePage(props: {
 
   void props.context.data.location.model.sync()
   void props.context.data.location.provider.sync()
+  // A host without a skill collection just gets no hint.
+  void props.context.data.location.skill?.sync()
 
   const [filters, setFilters] = createSignal<Filters>({ ...DEFAULT_FILTERS })
   const [selectedKey, setSelectedKey] = createSignal<string | undefined>(undefined)
@@ -217,7 +220,12 @@ export function TokscopePage(props: {
         </Switch>
       </scrollbox>
 
-      <text fg={theme.text.muted} flexShrink={0}>{HELP_LINE}</text>
+      <box flexDirection="column" flexShrink={0}>
+        <text fg={theme.text.muted}>{HELP_LINE}</text>
+        <Show when={costSkillMissing(props.context.data.location.skill?.list())}>
+          <text fg={theme.text.muted}>{COST_SKILL_HINT}</text>
+        </Show>
+      </box>
     </box>
   )
 }
