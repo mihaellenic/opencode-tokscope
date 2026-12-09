@@ -98,9 +98,13 @@ and malformed reports fail closed.
 
 The SDK is a development dependency; OpenTUI and Solid are optional npm peers.
 OpenCode provides all three at runtime, so a production install should not pull in
-another copy. Run `bun audit` separately to check the checkout's development tree;
-the `glob` and `minimatch` overrides there do not apply to consumers or to OpenCode
-itself (see [#24](https://github.com/mihaellenic/opencode-tokscope/issues/24)).
+another copy. Run `bun audit` separately to check the checkout's development tree; it
+must report no vulnerabilities. The SDK pins vulnerable transitive versions
+(`cross-spawn`, `glob`, `minimatch`, `tar`, `ws`), so `package.json` `overrides` pin
+patched ones. They apply to this checkout only, not to consumers or to OpenCode
+itself (see [#24](https://github.com/mihaellenic/opencode-tokscope/issues/24)). When
+`bun audit` reports a new advisory, bump the override and commit the lockfile; drop an
+override once the SDK's own range allows the patched version.
 
 Do not bypass peer resolution with `--force` or `--legacy-peer-deps`, or suppress
 engine/deprecation warnings to get a green release. Triage security findings and
