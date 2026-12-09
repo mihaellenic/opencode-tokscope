@@ -529,7 +529,7 @@ describe("history service scheduling", () => {
 const local = (year: number, month: number, day: number, hour = 0, minute = 0, second = 0): number =>
   new Date(year, month - 1, day, hour, minute, second).getTime()
 
-const ROWS_3 = (calls: number) => [{ key: "p/m1", providerID: "p", modelID: "m1", median: 10, calls }]
+const ROWS_3 = (calls: number) => [{ key: "p/m1", providerID: "p", modelID: "m1", median: 10, calls, cost: null }]
 
 /** Three qualifying calls completed at `completedAt` (minus a few ms to stay distinct). */
 const threeCalls = (completedAt: number) => [
@@ -539,7 +539,7 @@ const threeCalls = (completedAt: number) => [
 ]
 
 describe("sidebar today snapshot and rollover", () => {
-  const widgetRow = { key: "p/m1", providerID: "p", modelID: "m1", median: 10, calls: 3 }
+  const widgetRow = { key: "p/m1", providerID: "p", modelID: "m1", median: 10, calls: 3, cost: null }
 
   test("a same-day snapshot restores; previous-day, future, and legacy snapshots do not", async () => {
     const at = local(2026, 5, 10, 12, 0)

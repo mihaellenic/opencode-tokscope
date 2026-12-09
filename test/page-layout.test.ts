@@ -226,3 +226,24 @@ test("missing response is plainly unavailable; nonfinite speed never leaks into 
     expect(tableLines([{ ...complete, throughput }], labels, undefined, 80).lines[0]).not.toMatch(/NaN|Infinity/)
   }
 })
+
+test("Cost column shows dollars and cents, - when nothing was recorded", () => {
+  const priced = (modelID: string, cost?: number) => modelRows([fact({ modelID, cost })], [])[0]
+  const table = tableLines([priced("a", 12.6), priced("b", 0.004), priced("c", 12345.6), priced("d", 0), priced("e")], labels, undefined, 49)
+  const at = table.header.indexOf("Cost")
+  expect(at).toBeGreaterThan(0)
+  expect(table.lines.map(line => line.slice(at, at + 9).trim())).toEqual(["$12.60", "$0.00", "$12345.60", "-", "-"])
+  expect(tableLines([priced("a", 1)], labels, undefined, 48).header).not.toContain("Cost")
+})
+
+test("detail shows the cost, its average, and how many requests recorded none", () => {
+  const mixed = modelRows([fact({ cost: 1.25 }), fact({ cost: 0.25 }), fact({ cost: 0 }), fact()], [])[0]
+  const text = detailLines(mixed, labels(mixed), 80)
+  expect(text).toContain("Cost        $1.50 · $0.7500 per priced request")
+  expect(text).toContain("No cost recorded for 2 of 4 requests")
+  for (const none of [modelRows([fact({ cost: 0 })], [])[0], complete]) {
+    const lines = detailLines(none, labels(none), 80)
+    expect(lines).toContain("Cost        - · set model pricing in OpenCode config")
+    expect(lines.join("\n")).not.toContain("No cost recorded")
+  }
+})

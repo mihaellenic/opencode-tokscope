@@ -219,3 +219,11 @@ function classifyFixture(message: AssistantMessage) {
   const { classifyAssistant } = require("../src/metric") as typeof import("../src/metric")
   return classifyAssistant(message)
 }
+
+test("requestFact keeps a recorded cost, zero included, and drops an invalid one", () => {
+  const message = (cost: unknown) =>
+    ({ type: "assistant", model: { providerID: "p", id: "m" }, time: { created: 1 }, cost }) as never
+  expect(requestFact(message(0.25)).cost).toBe(0.25)
+  expect(requestFact(message(0)).cost).toBe(0)
+  for (const invalid of [undefined, -1, Number.NaN]) expect(requestFact(message(invalid))).not.toHaveProperty("cost")
+})

@@ -82,7 +82,8 @@ validation and publication. It:
   local build output, then installs, tests, and typechecks the clean export.
 - Refuses an already-published version or an inconclusive registry lookup.
 - Packs once and checks the manifest, host-runtime externals, and package contents:
-  only `package.json`, `README.md`, `LICENSE`, `tui.js`, and `dist/tui.js` are allowed.
+  only `package.json`, `README.md`, `LICENSE`, `tui.js`, `dist/server.js`, and
+  `dist/tui.js` are allowed.
 - Installs the tarball in a scratch production consumer with lifecycle scripts
   disabled, then audits that consumer's resolved dependencies, not the repository.
 - Preserves the accepted tarball and its hashes in `artifact.json`.
@@ -139,8 +140,10 @@ path or symlink.
   `opencode-tokscope` in separate scratch environments. Confirm the unversioned
   install resolves to the new version.
 - Run `opencode plugin add opencode-tokscope` with scratch configuration. Confirm
-  it records the TUI plugin in the expected `cli.json`, preserves existing keys,
-  and loads successfully on the next standalone launch.
+  it records the plugin in `opencode.json(c)`, preserves existing keys, and loads
+  successfully on the next standalone launch.
+- Confirm the `tokscope-costs` skill is listed (`GET /api/skill`) and that the
+  upgrade steps in the README move a 1.0 `cli.json` entry to `opencode.json(c)`.
 - Confirm exactly one Tokscope command, `/tokscope` opening and Escape return,
   sidebar rendering and click navigation, filters, and appropriate empty-history
   and real-history states. Use an isolated standalone host for real-history checks,

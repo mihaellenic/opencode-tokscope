@@ -26,6 +26,7 @@ test("page renders request-only analytics, retaining selection across publicatio
     { providerID: "provider-b", modelID: "same", at: now, variant: undefined },
   ]
   const [state, setState] = createSignal<ViewState>({ requests, samples: [], unavailable: [], variants: [], kind: "ready", lastCheckedAt: now, scanned: 1, refreshing: false, refreshFailed: false, persistence: "ok" })
+  const [skills, setSkills] = createSignal<{ id: string }[] | undefined>(undefined)
   let commands: { bind?: string; run: () => unknown }[] = []
   let chosen: string | undefined
   const context = {
@@ -34,6 +35,7 @@ test("page renders request-only analytics, retaining selection across publicatio
       default: () => ({ directory: "/project" }),
       model: { sync: async () => {}, list: () => requests.map(r => ({ id: r.modelID, providerID: r.providerID, name: "Same model" })) },
       provider: { sync: async () => {}, list: () => requests.map(r => ({ id: r.providerID, name: r.providerID })) },
+      skill: { sync: async () => {}, list: () => skills() },
     } },
     keymap: { layer: (factory: () => { commands: typeof commands }) => { commands = factory().commands } },
     ui: { dialog: { select: async () => chosen } },
@@ -47,6 +49,14 @@ test("page renders request-only analytics, retaining selection across publicatio
     let frame = setup.captureCharFrame()
     expect(query).toEqual({ directory: undefined, range: "today" })
     expect(frame).toContain("Requests")
+    // The reminder appears only once skills are listed and ours is not among them.
+    expect(frame).not.toContain("Cost skill not loaded")
+    setSkills([{ id: "pdf" }])
+    await setup.flush()
+    expect(setup.captureCharFrame()).toContain("Cost skill not loaded")
+    setSkills([{ id: "pdf" }, { id: "tokscope-costs" }])
+    await setup.flush()
+    expect(setup.captureCharFrame()).not.toContain("Cost skill not loaded")
     expect(frame).toMatch(/Tokscope\s+· all projects \(s\) · today \(t\)/)
     expect(frame).not.toMatch(/reasoning:|r reasoning/)
     expect(commands.some(command => command.bind === "r")).toBe(false)

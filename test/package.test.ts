@@ -21,9 +21,9 @@ describe("package manifest", () => {
     }
   })
 
-  test("preserves the TUI-only entrypoint", () => {
+  test("exposes the server and TUI entrypoints", () => {
     expect(manifest.type).toBe("module")
-    expect(manifest.exports).toEqual({ "./tui": "./dist/tui.js" })
+    expect(manifest.exports).toEqual({ ".": "./dist/server.js", "./tui": "./dist/tui.js" })
     expect(rootEntrypoint).toBe('export { default } from "./dist/tui.js"')
   })
 

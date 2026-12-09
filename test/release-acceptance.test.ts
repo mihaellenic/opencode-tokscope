@@ -22,12 +22,13 @@ import {
 } from "../scripts/release-acceptance"
 
 describe("allowedArtifactFile", () => {
-  test("accepts exactly the five published artifact paths", () => {
+  test("accepts exactly the six published artifact paths", () => {
     for (const path of [
       "package/package.json",
       "package/README.md",
       "package/LICENSE",
       "package/tui.js",
+      "package/dist/server.js",
       "package/dist/tui.js",
     ]) {
       expect(allowedArtifactFile(path)).toBe(true)

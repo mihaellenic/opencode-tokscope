@@ -52,7 +52,7 @@ describe("history service acquisition", () => {
     await oldRepo.writeCoverage({ schemaVersion: 1, directoryFilter: undefined, fullInventoryCompletedAt: NOW, recentCatchUpAt: NOW })
     await oldRepo.writeViewSnapshot({ schemaVersion: 1, metricVersion: 1, directoryFilter: undefined, range: "all", rows: [], lastCheckedAt: NOW, savedAtMs: NOW })
     const oldSamples = storedRecords(oldRepo).flatMap(record => record.samples)
-    const oldWidgetRows = widgetRows(oldSamples, NOW)
+    const oldWidgetRows = widgetRows(oldSamples, [], NOW)
     await store.write("tks.snapshot.view.0", draft => {
       draft.rows = modelRows(storedRecords(oldRepo).flatMap(record => record.requests), oldSamples)
         .filter(row => row.throughputCalls > 0)
@@ -91,9 +91,9 @@ describe("history service acquisition", () => {
     expect(new Set(upgradedClient.messageCalls.map(call => call.sessionID))).toEqual(new Set(sessions.map(entry => entry.meta.id)))
     expect(upgraded.widget()().rows).toEqual(oldWidgetRows)
     expect(upgraded.widget()().rows).toEqual(fresh.widget()().rows)
-    expect(upgradedRepo.readCoverage(undefined)?.schemaVersion).toBe(2)
-    expect(upgradedRepo.readWidgetSnapshot()).toMatchObject({ schemaVersion: 2, metricVersion: 2 })
-    expect(upgradedRepo.readViewSnapshot(undefined, "all")).toMatchObject({ schemaVersion: 2, metricVersion: 2 })
+    expect(upgradedRepo.readCoverage(undefined)?.schemaVersion).toBe(3)
+    expect(upgradedRepo.readWidgetSnapshot()).toMatchObject({ schemaVersion: 3, metricVersion: 3 })
+    expect(upgradedRepo.readViewSnapshot(undefined, "all")).toMatchObject({ schemaVersion: 3, metricVersion: 3 })
     for (const value of store.dump().values()) expect(JSON.stringify(value)).not.toContain(sentinel)
     const persistedRequests = storedRecords(upgradedRepo).flatMap(record => record.requests)
     expect(persistedRequests).toHaveLength(6)
@@ -161,7 +161,7 @@ describe("history service acquisition", () => {
     )
     expect(service.widget()()).toEqual({
       status: "ready",
-      rows: [{ key: "p/m1", providerID: "p", modelID: "m1", median: 10, calls: 250 }],
+      rows: [{ key: "p/m1", providerID: "p", modelID: "m1", median: 10, calls: 250, cost: null }],
       stale: false,
     })
   })
@@ -183,7 +183,7 @@ describe("history service acquisition", () => {
     expect(client.messageCalls.map((call) => call.sessionID).sort()).toEqual(["ses_a", "ses_b"])
     expect(service.widget()()).toEqual({
       status: "ready",
-      rows: [{ key: "p/m1", providerID: "p", modelID: "m1", median: 10, calls: 4 }],
+      rows: [{ key: "p/m1", providerID: "p", modelID: "m1", median: 10, calls: 4, cost: null }],
       stale: false,
     })
     release()
@@ -278,7 +278,7 @@ describe("history service acquisition", () => {
     // The widget is served from its durable snapshot, flagged stale until the live pass replaces it.
     expect(second.widget()()).toEqual({
       status: "ready",
-      rows: [{ key: "p/m1", providerID: "p", modelID: "m1", median: 10, calls: 3 }],
+      rows: [{ key: "p/m1", providerID: "p", modelID: "m1", median: 10, calls: 3, cost: null }],
       stale: true,
     })
 

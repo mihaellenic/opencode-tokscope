@@ -1,4 +1,4 @@
-import type { Sample } from "../metric"
+import type { RequestFact, Sample } from "../metric"
 import { median, rowKey } from "../stats"
 
 export const WIDGET_MIN_CALLS = 3
@@ -10,9 +10,15 @@ export interface WidgetRow {
   modelID: string
   median: number
   calls: number
+  /** Recorded USD over all of today's requests for the pair, not only measured ones. */
+  cost: number | null
 }
 
-export function widgetRows(samples: readonly Sample[], nowMs: number): WidgetRow[] {
+export function widgetRows(
+  samples: readonly Sample[],
+  requests: readonly RequestFact[],
+  nowMs: number,
+): WidgetRow[] {
   const day = new Date(nowMs)
   day.setHours(0, 0, 0, 0)
   const midnight = day.getTime()
@@ -30,6 +36,13 @@ export function widgetRows(samples: readonly Sample[], nowMs: number): WidgetRow
     group.rates.push(sample.rate)
   }
 
+  const costs = new Map<string, number>()
+  for (const request of requests) {
+    if (request.cost === undefined || request.at < midnight || request.at > nowMs) continue
+    const key = rowKey(request.providerID, request.modelID)
+    costs.set(key, (costs.get(key) ?? 0) + request.cost)
+  }
+
   const rows: WidgetRow[] = []
   for (const [key, group] of groups) {
     if (group.rates.length < WIDGET_MIN_CALLS) continue
@@ -41,6 +54,7 @@ export function widgetRows(samples: readonly Sample[], nowMs: number): WidgetRow
       modelID: group.modelID,
       median: value,
       calls: group.rates.length,
+      cost: costs.get(key) ?? null,
     })
   }
 

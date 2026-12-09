@@ -1,12 +1,17 @@
+import { formatWholeCost } from "../format"
+
 export interface WidgetEntry {
   model: string
   provider: string
   median: number
+  cost: number | null
 }
 
 export const NO_QUALIFYING_MESSAGE = "No models with 3+ calls today."
 
-const UNIT = "tok/s"
+// One gap plus room for three digits; a wider amount takes the space from its own row.
+const costCell = (label: string) => " " + label.padStart(3)
+const UNIT = "tok/s" + costCell("$")
 const SEPARATOR = " · "
 
 function unitLine(width: number): string {
@@ -72,7 +77,7 @@ export function entryLines(entries: readonly WidgetEntry[], width: number): stri
   const usedLabels = new Map<string, boolean>()
 
   for (const entry of entries) {
-    const speed = String(Math.round(entry.median))
+    const speed = String(Math.round(entry.median)) + costCell(formatWholeCost(entry.cost))
 
     if (entry.model.length + speed.length + 2 > width) {
       lines.push(...wrapEntry(entry.model, speed, width))

@@ -336,20 +336,20 @@ describe("parseViewSnapshot", () => {
 })
 
 test("version 1 shard, coverage, view snapshot and widget snapshot are all rejected", () => {
-  expect(CACHE_SCHEMA_VERSION).toBe(2)
-  expect(METRIC_VERSION).toBe(2)
+  expect(CACHE_SCHEMA_VERSION).toBe(3)
+  expect(METRIC_VERSION).toBe(3)
   expect(parseShard({ ...emptyShard(), schemaVersion: 1 })).toBeUndefined()
   expect(parseShard({ ...emptyShard(), metricVersion: 1 })).toBeUndefined()
   expect(parseCoverage({ schemaVersion: 1 })).toBeUndefined()
-  const snapshot = { schemaVersion: 2, metricVersion: 2, range: "all", rows: [], savedAtMs: NOW }
-  for (const versions of [{ schemaVersion: 1 }, { metricVersion: 1 }]) {
+  const snapshot = { schemaVersion: 3, metricVersion: 3, range: "all", rows: [], savedAtMs: NOW }
+  for (const versions of [{ schemaVersion: 2 }, { metricVersion: 2 }]) {
     expect(parseViewSnapshot({ ...snapshot, ...versions })).toBeUndefined()
     expect(parseWidgetSnapshot({ ...snapshot, ...versions })).toBeUndefined()
   }
 })
 
 describe("parseWidgetSnapshot", () => {
-  const row = { key: "acme/m1", providerID: "acme", modelID: "m1", median: 42, calls: 3 }
+  const row = { key: "acme/m1", providerID: "acme", modelID: "m1", median: 42, calls: 3, cost: null }
   const valid = {
     schemaVersion: CACHE_SCHEMA_VERSION,
     metricVersion: METRIC_VERSION,
@@ -387,4 +387,23 @@ describe("parsers reject non-record payloads", () => {
       expect(parseTombstones(payload)).toBeUndefined()
     }
   })
+})
+
+test("request cost and row cost survive a round trip; a malformed cost is rejected", () => {
+  const requests = [{ providerID: "acme", modelID: "m1", variant: undefined, at: NOW, cost: 0.5 }]
+  const snapshot = {
+    schemaVersion: CACHE_SCHEMA_VERSION, metricVersion: METRIC_VERSION, range: "all",
+    rows: modelRows(requests, []), savedAtMs: NOW,
+  }
+  expect(parseViewSnapshot(snapshot)?.rows[0]).toMatchObject({ cost: 0.5, pricedRequests: 1 })
+  expect(parseViewSnapshot({ ...snapshot, rows: [{ ...snapshot.rows[0], cost: -1 }] })).toBeUndefined()
+  const record = recordFrom(
+    { id: "ses_a", time: { created: NOW, updated: NOW } },
+    { samples: [], unavailable: [], requests },
+    NOW,
+  )
+  const shard = { ...emptyShard(), records: { ses_a: record } }
+  expect(parseShard(shard)?.records.ses_a.requests[0].cost).toBe(0.5)
+  const malformed = { ...record, requests: [{ ...requests[0], cost: "1" }] }
+  expect(parseShard({ ...shard, records: { ses_a: malformed } })?.records).toEqual({})
 })

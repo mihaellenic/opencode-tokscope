@@ -11,6 +11,9 @@ export interface ModelRow {
   responseP95: number | null
   throughput: number | null
   throughputCalls: number
+  cost: number | null
+  /** Requests with a recorded cost above zero. */
+  pricedRequests: number
   eligible: Record<TokenCategory | "triple" | "response", number>
 }
 
@@ -54,7 +57,7 @@ export function modelRows(requests: readonly RequestFact[], samples: readonly Sa
           key, providerID: request.providerID, modelID: request.modelID, requests: 0,
           tokens: { input: null, output: null, reasoning: null, cacheRead: null, cacheWrite: null },
           total: null, responseMedian: null, responseP95: null,
-          throughput: null, throughputCalls: 0,
+          throughput: null, throughputCalls: 0, cost: null, pricedRequests: 0,
           eligible: { input: 0, output: 0, reasoning: 0, cacheRead: 0, cacheWrite: 0, triple: 0, response: 0 },
         },
         triple: { input: 0, output: 0, reasoning: 0 }, durations: [], rates: [],
@@ -78,6 +81,10 @@ export function modelRows(requests: readonly RequestFact[], samples: readonly Sa
       row.eligible.triple++
     }
     if (request.durationMs !== undefined) group.durations.push(request.durationMs)
+    if (request.cost !== undefined) {
+      row.cost = (row.cost ?? 0) + request.cost
+      if (request.cost > 0) row.pricedRequests++
+    }
   }
   for (const sample of samples) groups.get(rowKey(sample.providerID, sample.modelID))?.rates.push(sample.rate)
 
