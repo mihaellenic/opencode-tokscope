@@ -13,9 +13,9 @@ Tokscope is an OpenCode V2 terminal UI plugin with:
 - A clickable sidebar summary of the fastest pairs so far today (local calendar day).
 - A `tokscope-costs` skill, so you can ask your agent where the cost figures come from.
 
-![Real OpenCode session with the Tokscope widget in the sidebar: fastest model/provider pairs; illustrative capture](https://raw.githubusercontent.com/mihaellenic/opencode-tokscope/main/docs/images/tokscope-sidebar.png)
+![Tokscope widget in the OpenCode session sidebar: fastest model/provider pairs with recorded cost today — synthetic mockup](https://raw.githubusercontent.com/mihaellenic/opencode-tokscope/main/docs/images/tokscope-sidebar.png)
 
-![Model/provider comparison and daily trend — synthetic mockup](https://raw.githubusercontent.com/mihaellenic/opencode-tokscope/main/docs/images/tokscope-overview.png)
+![Model/provider comparison with recorded cost, details, and daily trend — synthetic mockup](https://raw.githubusercontent.com/mihaellenic/opencode-tokscope/main/docs/images/tokscope-overview.png)
 
 ## Install
 
