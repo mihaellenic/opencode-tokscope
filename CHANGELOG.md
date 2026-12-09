@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/mihaellenic/opencode-tokscope/compare/v1.0.0...v1.1.0) (2026-12-09)
+
+
+### Features
+
+* show recorded cost per model and explain it to the agent ([#31](https://github.com/mihaellenic/opencode-tokscope/issues/31)) ([b87b681](https://github.com/mihaellenic/opencode-tokscope/commit/b87b68170a7ded350ab9db951c12e91cfa64c90f))
+
+
+### Bug Fixes
+
+* pin patched cross-spawn, minimatch, tar and ws in the dev tree ([#32](https://github.com/mihaellenic/opencode-tokscope/issues/32)) ([3494aac](https://github.com/mihaellenic/opencode-tokscope/commit/3494aacf61d2cff460a415e27708e8124957be15))
+* treat SessionNotFoundError as not-found in history inventory ([#29](https://github.com/mihaellenic/opencode-tokscope/issues/29)) ([80a50b2](https://github.com/mihaellenic/opencode-tokscope/commit/80a50b2cae305646c97264edb3f7ac2f758a5baa)), closes [#28](https://github.com/mihaellenic/opencode-tokscope/issues/28)
+
 ## [1.0.0](https://github.com/mihaellenic/opencode-tokscope/compare/v0.4.0...v1.0.0) (2026-11-21)
 
 
