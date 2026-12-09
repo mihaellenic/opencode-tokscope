@@ -289,6 +289,7 @@ describe("history service diagnostics", () => {
     service.view({ directory: "/work/a", range: "all" })
     await clock.settle()
     expect(operations(events, "inventory")).toEqual([["retry", 1]])
+    expect(events.find((event) => event.outcome === "retry")?.error).toBe("Error")
 
     await clock.advance(ACQUISITION_RETRY_DELAYS_MS[0])
 

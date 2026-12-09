@@ -274,6 +274,33 @@ describe("history service scheduling", () => {
     release()
   })
 
+  test("a typed SessionNotFoundError removes the cached session and the pass completes", async () => {
+    const client = new FakeClient()
+    client.taggedNotFound = true
+    client.sessions = [
+      fixture("ses_a", NOW - 1_000, [measured(NOW - 1_500)]),
+      fixture("ses_b", NOW - 2_000, [measured(NOW - 2_500)]),
+    ]
+    const clock = createClock(NOW)
+    const repository = createStore()
+    const { events, log } = createLog()
+    const service = createService(client, repository, clock, { log })
+    const release = service.hold()
+    const view = service.view({ directory: "/work/a", range: "all" })
+    await clock.settle()
+
+    client.sessions = client.sessions.filter((entry) => entry.meta.id !== "ses_b")
+    clock.setNow(NOW + INVENTORY_MIN_INTERVAL_MS + 1)
+    service.refreshNow()
+    await clock.settle()
+
+    expect(events.filter((event) => event.operation === "inventory").at(-1)).toMatchObject({ outcome: "success" })
+    expect(view().refreshFailed).toBe(false)
+    expect(storedRecords(repository).map((record) => record.sessionID)).toEqual(["ses_a"])
+    expect(repository.loadTombstones().sessionIDs).toEqual(["ses_b"])
+    release()
+  })
+
   test("failed verification keeps the record", async () => {
     const client = new FakeClient()
     client.sessions = [
@@ -296,12 +323,8 @@ describe("history service scheduling", () => {
     service.refreshNow()
     await clock.settle()
 
-    // The inventory is inside its first retry wait here, so the invariant is a mid-retry one and no
-    // failure has been reported yet.
-    expect(events.filter((event) => event.operation === "inventory").at(-1)).toMatchObject({
-      outcome: "retry",
-      attempt: 1,
-    })
+    // The probe failure is per session: the pass completes, the session stays cached and unverified.
+    expect(events.filter((event) => event.operation === "inventory").at(-1)).toMatchObject({ outcome: "success" })
     expect(view().refreshFailed).toBe(false)
     expect(view().scanned).toBe(2)
     expect(view().samples).toHaveLength(2)
