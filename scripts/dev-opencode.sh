@@ -5,15 +5,14 @@
 #   scripts/dev-opencode.sh                  throwaway scratch project, all history
 #   scripts/dev-opencode.sh ~/code/my-app    start in an existing project
 #   scripts/dev-opencode.sh --doctor         run preflight checks only, no UI
-#   TOKSCOPE_SKIP_BUILD=1 scripts/dev-opencode.sh   reuse the current dist/tui.js
+#   TOKSCOPE_SKIP_BUILD=1 scripts/dev-opencode.sh   reuse the current dist/
 #   OPENCODE_PRINT_LOGS=1 OPENCODE_LOG_LEVEL=debug scripts/dev-opencode.sh
 #
 # How isolation works (verified against OpenCode 2.1.4):
-#   - XDG_CONFIG_HOME points at a temporary config root whose cli.json loads
-#     exactly one plugin: this checkout. Tokscope is a TUI-only package (it
-#     exports "./tui" but no server entrypoint), so it belongs in cli.json
-#     rather than the server's opencode.jsonc plugin list. The real global
-#     config, plugins, MCP servers, agents, and CLI settings are not loaded.
+#   - XDG_CONFIG_HOME points at a temporary config root whose opencode.jsonc
+#     loads exactly one plugin: this checkout. That one entry loads both the
+#     server part and the TUI part. The real global config, plugins, MCP
+#     servers, agents, and CLI settings are not loaded.
 #   - XDG_DATA_HOME is NOT overridden: the standalone server reads your real
 #     OpenCode database, so the page and sidebar show actual session history
 #     instead of an empty instance.
@@ -56,20 +55,20 @@ if [ ! -d "${PLUGIN_ROOT}/node_modules/@opencode/plugin" ]; then
   (cd "${PLUGIN_ROOT}" && "${BUN[@]}" install --frozen-lockfile --ignore-scripts)
 fi
 
-# The published entrypoint is dist/tui.js, which is gitignored and must exist
-# before OpenCode resolves the package's TUI entrypoint.
+# The published entrypoints live in dist/, which is gitignored and must exist
+# before OpenCode resolves the package.
 if [ "${TOKSCOPE_SKIP_BUILD:-0}" != "1" ]; then
   echo "▶ build..."
   (cd "${PLUGIN_ROOT}" && "${BUN[@]}" scripts/build.ts)
 fi
-if [ ! -s "${PLUGIN_ROOT}/dist/tui.js" ]; then
-  echo "✗ ${PLUGIN_ROOT}/dist/tui.js is missing; run without TOKSCOPE_SKIP_BUILD=1" >&2
+if [ ! -s "${PLUGIN_ROOT}/dist/tui.js" ] || [ ! -s "${PLUGIN_ROOT}/dist/server.js" ]; then
+  echo "✗ ${PLUGIN_ROOT}/dist is incomplete; run without TOKSCOPE_SKIP_BUILD=1" >&2
   exit 1
 fi
 
 # Import smoke: catches bundling and peer-resolution errors before the TUI does.
 echo "▶ import smoke..."
-(cd "${PLUGIN_ROOT}" && "${BUN[@]}" -e "await import('./dist/tui.js'); console.log('  imports ok')")
+(cd "${PLUGIN_ROOT}" && "${BUN[@]}" -e "await import('./dist/server.js'); await import('./dist/tui.js'); console.log('  imports ok')")
 if [ "${DOCTOR}" = "1" ]; then
   echo "✓ doctor done"
   exit 0
@@ -82,16 +81,10 @@ CACHE_DIR="${WORK}/cache"
 SCRATCH="${WORK}/scratch"
 mkdir -p "${CONFIG_ROOT}/opencode" "${CACHE_DIR}" "${SCRATCH}"
 
-cat > "${CONFIG_ROOT}/opencode/cli.json" <<JSON
+cat > "${CONFIG_ROOT}/opencode/opencode.jsonc" <<JSON
 {
-  "\$schema": "https://opencode.ai/v2/cli.json",
+  "\$schema": "https://opencode.ai/config.json",
   "plugins": [{ "package": "file://${PLUGIN_ROOT}" }]
-}
-JSON
-
-cat > "${CONFIG_ROOT}/opencode/opencode.jsonc" <<'JSON'
-{
-  "$schema": "https://opencode.ai/config.json"
 }
 JSON
 

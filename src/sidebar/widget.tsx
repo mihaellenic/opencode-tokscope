@@ -64,6 +64,7 @@ export function TokscopeSidebar(props: {
       model: modelDisplayName(models, row.providerID, row.modelID),
       provider: providers?.find((item) => item.id === row.providerID)?.name ?? row.providerID,
       median: row.median,
+      cost: row.cost,
     }))
   })
 

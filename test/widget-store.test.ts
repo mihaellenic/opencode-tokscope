@@ -4,7 +4,7 @@ import type { HistoryService, WidgetSharedState } from "../src/history/service"
 import type { WidgetRow } from "../src/sidebar/rank"
 import { createWidgetStore } from "../src/sidebar/store"
 
-const ROWS: WidgetRow[] = [{ key: "p/m", providerID: "p", modelID: "m", median: 40, calls: 3 }]
+const ROWS: WidgetRow[] = [{ key: "p/m", providerID: "p", modelID: "m", median: 40, calls: 3, cost: null }]
 const LOADING: WidgetSharedState = { status: "loading", rows: [], stale: false }
 
 /** Minimal stand-in for the shared service: the widget only reads its accessor and holds it. */

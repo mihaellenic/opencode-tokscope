@@ -12,6 +12,8 @@ export interface RequestFact {
   at: number
   tokens?: Partial<Record<TokenCategory, number>>
   durationMs?: number
+  /** USD as recorded by the host. Zero also covers free, subscription, and unpriced requests. */
+  cost?: number
 }
 
 function validCount(value: unknown): number | undefined {
@@ -36,6 +38,9 @@ export function requestFact(message: AssistantMessage): RequestFact {
     const count = validCount(counts[category])
     if (count !== undefined) (fact.tokens ??= {})[category] = count
   }
+
+  const cost = validCount(message.cost)
+  if (cost !== undefined) fact.cost = cost
 
   const { created, streamed, completed } = message.time
   if (

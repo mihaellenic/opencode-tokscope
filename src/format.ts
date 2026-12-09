@@ -14,6 +14,17 @@ export function formatCompact(n: number): string {
   return unit === 0 ? String(Math.round(n)) : `${n.toFixed(1)}${units[unit]}`
 }
 
+/** Dollars and cents; "-" when no cost was recorded, which the host stores as zero. */
+export function formatCost(usd: number | null): string {
+  return usd ? `$${usd.toFixed(2)}` : "-"
+}
+
+/** Whole dollars for the narrow sidebar column, with "<1" below one. */
+export function formatWholeCost(usd: number | null): string {
+  if (!usd) return "-"
+  return usd < 1 ? "<1" : String(Math.round(usd))
+}
+
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return "n/a"
   if (ms < 1000) return `${Math.round(ms)}ms`

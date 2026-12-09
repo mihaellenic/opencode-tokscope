@@ -12,7 +12,7 @@ bun run build
 
 `bun run setup` registers the shared commit hook with `git config core.hooksPath githooks`. The hook rejects a first line that is not a Conventional Commit subject: allowed types are `feat`, `fix`, `perf`, `revert`, `docs`, `test`, `build`, `ci`, `chore`, `refactor`, and `style`, with an optional scope and `!`; Git-generated `Merge ...` and `Revert "..."` subjects are also accepted. CI runs the same `scripts/commit-subject-ok.sh`, so bypassing the hook does not bypass the gate.
 
-`Bun.build` with the Solid transform from `@opentui/solid/bun-plugin` produces `dist/tui.js`. Host-provided modules stay **external** so OpenCode's runtime-plugin transform binds them to the TUI's own instances: `effect`, `@opencode/plugin` (and subpaths), `solid-js`, `@opentui/core`, `@opentui/solid`, `@opentui/keymap` (and subpaths). Bundling those produces a second Solid/OpenTUI runtime and the page fails with `No renderer found`.
+`Bun.build` with the Solid transform from `@opentui/solid/bun-plugin` produces `dist/tui.js` and `dist/server.js` (the server part, which only registers the `tokscope-costs` skill). Host-provided modules stay **external** so OpenCode's runtime-plugin transform binds them to the TUI's own instances: `effect`, `@opencode/plugin` (and subpaths), `solid-js`, `@opentui/core`, `@opentui/solid`, `@opentui/keymap` (and subpaths). Bundling those produces a second Solid/OpenTUI runtime and the page fails with `No renderer found`.
 
 Development pins match the tested host (`opencode v2.2.0`): `@opencode/plugin@2.1.2`, `@opencode/client@2.1.2`, `@opentui/*@0.8.0`, `solid-js@1.9.17`.
 

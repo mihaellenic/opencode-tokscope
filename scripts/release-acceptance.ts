@@ -41,6 +41,7 @@ export const ALLOWED_ARTIFACT_FILES = [
   "package/README.md",
   "package/LICENSE",
   "package/tui.js",
+  "package/dist/server.js",
   "package/dist/tui.js",
 ] as const
 
@@ -708,6 +709,11 @@ function runAcceptance(options: Extract<AcceptanceOptions, { mode: "accept" }>):
     require(installedManifest.license === "MIT", "manifest", "license is not MIT")
     require(installedManifest.publishConfig?.access === "public", "manifest", "publish access is not public")
     require(
+      installedManifest.exports?.["."] === "./dist/server.js",
+      "manifest",
+      "server export target changed",
+    )
+    require(
       installedManifest.exports?.["./tui"] === "./dist/tui.js",
       "manifest",
       "TUI export target changed",
@@ -715,7 +721,7 @@ function runAcceptance(options: Extract<AcceptanceOptions, { mode: "accept" }>):
     for (const hook of ["preinstall", "install", "postinstall"]) {
       require(!installedManifest.scripts?.[hook], "manifest", `consumer lifecycle hook present: ${hook}`)
     }
-    pass("manifest", `${name}@${version}, MIT, public, TUI export intact, no lifecycle hooks`)
+    pass("manifest", `${name}@${version}, MIT, public, server and TUI exports intact, no lifecycle hooks`)
 
     // 8. Host runtimes must stay external string literals.
     const bundle = readFileSync(join(packageDir, "dist", "tui.js"), "utf8")

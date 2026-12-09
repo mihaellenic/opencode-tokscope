@@ -17,6 +17,7 @@
   "author": "Mihael Lenic",
   "type": "module",
   "exports": {
+    ".": "./dist/server.js",
     "./tui": "./dist/tui.js"
   },
   "files": [

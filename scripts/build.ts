@@ -1,7 +1,7 @@
 import { createSolidTransformPlugin } from "@opentui/solid/bun-plugin"
 
 const result = await Bun.build({
-  entrypoints: ["src/tui.tsx"],
+  entrypoints: ["src/server.ts", "src/tui.tsx"],
   outdir: "dist",
   target: "node",
   format: "esm",
@@ -27,4 +27,4 @@ if (!result.success) {
   process.exit(1)
 }
 
-console.log(`built dist/tui.js (${result.outputs.length} outputs)`)
+console.log(`built dist/server.js and dist/tui.js (${result.outputs.length} outputs)`)

@@ -1,4 +1,4 @@
-import { formatCompact, formatDuration } from "../format"
+import { formatCompact, formatCost, formatDuration } from "../format"
 import type { ModelRow } from "../stats"
 
 // OpenCode embeds Bun; globals also survive our node-targeted plugin build.
@@ -8,6 +8,7 @@ export interface TableLayout {
   modelWidth: number
   barWidth: number
   showProvider: boolean
+  showCost: boolean
   showResponse: boolean
   showSpeed: boolean
 }
@@ -22,6 +23,7 @@ const RESPONSE_WIDTH = 9
 const SPEED_WIDTH = 8
 const REQUEST_WIDTH = 8
 const TOKEN_WIDTH = 6
+const COST_WIDTH = 9
 const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" })
 const columns = (width: number) => Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0
 
@@ -52,15 +54,16 @@ export function tableLayout(width: number): TableLayout {
   const available = columns(width)
   // 30 = marker + 12 model cells + Requests + Tokens + two single-cell gaps.
   const showSpeed = available >= 39
-  const showResponse = available >= 49
-  const showProvider = available >= 64
-  const base = 30 + (showSpeed ? 9 : 0) + (showResponse ? 10 : 0) + (showProvider ? 15 : 0)
+  const showCost = available >= 49
+  const showResponse = available >= 59
+  const showProvider = available >= 74
+  const base = 30 + (showSpeed ? 9 : 0) + (showCost ? 10 : 0) + (showResponse ? 10 : 0) + (showProvider ? 15 : 0)
   // The extra cell separating the bar from Tokens is part of its budget.
   const barWidth = showProvider ? Math.min(8, Math.max(0, available - base - 1)) : 0
   const barBudget = barWidth > 0 ? barWidth + 1 : 0
   return {
     modelWidth: Math.max(0, Math.min(30, 12 + available - base - barBudget)),
-    barWidth, showProvider, showResponse, showSpeed,
+    barWidth, showProvider, showCost, showResponse, showSpeed,
   }
 }
 
@@ -93,6 +96,7 @@ export function tableLines(
       tokenCell += " " + cell(bar, layout.barWidth)
     }
     cells.push(tokenCell)
+    if (layout.showCost) cells.push(cell(row === undefined ? "Cost" : formatCost(row.cost), COST_WIDTH))
     if (layout.showResponse) {
       const response = row === undefined ? "Response" : row.responseMedian === null ? "n/a" : formatDuration(row.responseMedian)
       cells.push(cell(response, RESPONSE_WIDTH))
@@ -183,6 +187,15 @@ export function detailContent(row: ModelRow, labels: RowLabels, width: number): 
     part("fresh", input), part("cached", cacheRead), ...(cacheWrite !== null && cacheWrite > 0 ? [part("written", cacheWrite)] : []),
   ].join(" + "))
   total("Generated", generated, `${part("output", output)} + ${part("reasoning", reasoning)}`)
+  // An average in cents would read $0.00 for most models, so it keeps four decimals.
+  const note = row.cost
+    ? `$${(row.cost / row.pricedRequests).toFixed(4)} per priced request`
+    : "set model pricing in OpenCode config"
+  add(`${"Cost".padEnd(REUSE_LABEL_WIDTH)} ${formatCost(row.cost)} · ${note}`)
+  if (row.cost) {
+    const unpriced = row.requests - row.pricedRequests
+    if (unpriced > 0) add(`No cost recorded for ${formatCompact(unpriced)} of ${formatCompact(row.requests)} requests`)
+  }
   add(`Median response ${row.responseMedian === null ? "n/a" : formatDuration(row.responseMedian)} (p50)`)
   add(row.responseP95 === null ? "Most responses n/a (p95)" : `Most responses finished within ${formatDuration(row.responseP95)} (p95)`)
   return { lines, reuseBar }

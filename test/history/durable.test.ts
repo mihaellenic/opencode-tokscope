@@ -61,7 +61,7 @@ const viewSnapshot = (overrides: Partial<ViewSnapshot> = {}): ViewSnapshot => ({
   ...overrides,
 })
 
-const widgetRows: WidgetRow[] = [{ key: "acme/m1", providerID: "acme", modelID: "m1", median: 42, calls: 3 }]
+const widgetRows: WidgetRow[] = [{ key: "acme/m1", providerID: "acme", modelID: "m1", median: 42, calls: 3, cost: null }]
 
 /** The durable key of the shard that owns a session, spelled out so the layout stays pinned. */
 const shardSegmentKey = (sessionID: string): string => `tks.${shardKey(sessionID).replace(":", ".")}`
@@ -113,24 +113,24 @@ test("a v1 shard on disk reads as empty and the next write replaces it", async (
   expect(repository.loadAllShards().size).toBe(0)
   await repository.putRecords([old], NOW)
   expect(repository.loadAllShards().get(shardKey("ses_a"))?.records.ses_a).toEqual(old)
-  expect(store.read(shardSegmentKey("ses_a"))).toMatchObject({ schemaVersion: 2, metricVersion: 2 })
+  expect(store.read(shardSegmentKey("ses_a"))).toMatchObject({ schemaVersion: 3, metricVersion: 3 })
 })
 
 test("writers and parsers share version 2", async () => {
   const store = createMemoryStore()
   const repository = createRepository(store)
   const empty = emptyShard()
-  expect(empty).toMatchObject({ schemaVersion: 2, metricVersion: 2 })
+  expect(empty).toMatchObject({ schemaVersion: 3, metricVersion: 3 })
   expect(parseShard(empty)).toEqual(empty)
   await repository.writeCoverage(coverage(undefined))
   await repository.writeViewSnapshot(viewSnapshot())
   await repository.writeWidgetSnapshot(widgetRows, NOW)
   const inventory = store.read("tks.coverage.all")
-  expect(inventory).toMatchObject({ schemaVersion: 2 })
+  expect(inventory).toMatchObject({ schemaVersion: 3 })
   expect(parseCoverage(inventory)).toEqual(coverage(undefined))
   for (const [key, parser] of [["tks.snapshot.view.0", parseViewSnapshot], ["tks.snapshot.widgetToday", parseWidgetSnapshot]] as const) {
     const value = store.read(key)
-    expect(value).toMatchObject({ schemaVersion: 2, metricVersion: 2 })
+    expect(value).toMatchObject({ schemaVersion: 3, metricVersion: 3 })
     expect(value).toEqual(parser(value))
   }
 })
@@ -472,7 +472,7 @@ describe("widget snapshot", () => {
     const legacy = {
       schemaVersion: CACHE_SCHEMA_VERSION,
       metricVersion: METRIC_VERSION,
-      rows: [{ key: "old/m", providerID: "old", modelID: "m", median: 9, calls: 5 }],
+      rows: [{ key: "old/m", providerID: "old", modelID: "m", median: 9, calls: 5, cost: null }],
       savedAtMs: NOW,
     }
     await store.write("tks.snapshot.widget24h", (draft) => {

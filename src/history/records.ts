@@ -4,8 +4,8 @@ import { TOKEN_CATEGORIES, type RequestFact, type Sample, type UnavailableSample
 import type { WidgetRow } from "../sidebar/rank"
 import type { ModelRow } from "../stats"
 
-export const CACHE_SCHEMA_VERSION = 2
-export const METRIC_VERSION = 2
+export const CACHE_SCHEMA_VERSION = 3
+export const METRIC_VERSION = 3
 
 export interface SessionRecord {
   sessionID: string
@@ -215,11 +215,16 @@ function parseRequestFact(raw: unknown): RequestFact | undefined {
   const variant = optionalField(source.variant, stringValue)
   const at = finiteNumber(source.at)
   const durationMs = optionalField(source.durationMs, nonNegativeNumber)
-  if (providerID === undefined || modelID === undefined || !variant.ok || at === undefined || !durationMs.ok) {
+  const cost = optionalField(source.cost, nonNegativeNumber)
+  if (
+    providerID === undefined || modelID === undefined || !variant.ok || at === undefined ||
+    !durationMs.ok || !cost.ok
+  ) {
     return undefined
   }
   const fact: RequestFact = { providerID, modelID, variant: variant.value, at }
   if (durationMs.value !== undefined) fact.durationMs = durationMs.value
+  if (cost.value !== undefined) fact.cost = cost.value
   if (source.tokens !== undefined) {
     const tokens = fieldsOf(source.tokens)
     if (tokens === undefined) return undefined
@@ -254,12 +259,15 @@ function parseModelRow(raw: unknown): ModelRow | undefined {
   const responseMedian = nullableNumber(source.responseMedian)
   const responseP95 = nullableNumber(source.responseP95)
   const throughput = nullableNumber(source.throughput)
+  const cost = nullableNumber(source.cost)
+  const pricedRequests = countNumber(source.pricedRequests)
   const tokensSource = fieldsOf(source.tokens)
   const eligibleSource = fieldsOf(source.eligible)
   if (
     key === undefined || providerID === undefined || modelID === undefined ||
     requests === undefined || throughputCalls === undefined || total === undefined ||
     responseMedian === undefined || responseP95 === undefined || throughput === undefined ||
+    cost === undefined || pricedRequests === undefined ||
     tokensSource === undefined || eligibleSource === undefined
   ) {
     return undefined
@@ -278,7 +286,7 @@ function parseModelRow(raw: unknown): ModelRow | undefined {
   }
   return {
     key, providerID, modelID, requests, tokens, total,
-    responseMedian, responseP95, throughput, throughputCalls, eligible,
+    responseMedian, responseP95, throughput, throughputCalls, cost, pricedRequests, eligible,
   }
 }
 
@@ -290,16 +298,18 @@ function parseWidgetRow(raw: unknown): WidgetRow | undefined {
   const modelID = nonEmptyString(source.modelID)
   const median = nonNegativeNumber(source.median)
   const calls = nonNegativeNumber(source.calls)
+  const cost = nullableNumber(source.cost)
   if (
     key === undefined ||
     providerID === undefined ||
     modelID === undefined ||
     median === undefined ||
-    calls === undefined
+    calls === undefined ||
+    cost === undefined
   ) {
     return undefined
   }
-  return { key, providerID, modelID, median, calls }
+  return { key, providerID, modelID, median, calls, cost }
 }
 
 export function signatureFor(meta: SessionMeta): string {

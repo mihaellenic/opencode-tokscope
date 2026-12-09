@@ -632,7 +632,7 @@ export function createHistoryService(deps: {
 
   function publishWidget(persist: boolean): void {
     const nowMs = now()
-    const rows = widgetRows(allSamples(), nowMs)
+    const rows = widgetRows(allSamples(), allRequests(), nowMs)
     widgetDayStart = localDayStart(nowMs)
     widgetClockMs = nowMs
     projectable = true
@@ -666,7 +666,7 @@ export function createHistoryService(deps: {
     widgetDayStart = dayStart
     if (projectable) {
       widgetPublished = true
-      setWidgetState({ status: "ready", rows: widgetRows(allSamples(), nowMs), stale: true })
+      setWidgetState({ status: "ready", rows: widgetRows(allSamples(), allRequests(), nowMs), stale: true })
     } else {
       widgetPublished = false
       setWidgetState({ status: "loading", rows: [], stale: false })
@@ -681,6 +681,12 @@ export function createHistoryService(deps: {
     const samples: Sample[] = []
     for (const record of records.values()) samples.push(...record.samples)
     return samples
+  }
+
+  function allRequests(): RequestFact[] {
+    const requests: RequestFact[] = []
+    for (const record of records.values()) requests.push(...record.requests)
+    return requests
   }
 
   async function flushRecords(): Promise<void> {
