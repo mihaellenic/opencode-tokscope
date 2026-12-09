@@ -90,6 +90,11 @@ export function fixture(
   return { meta: meta(id, updatedAt, directory), messages }
 }
 
+/** Shape the V2 client throws for a missing session: typed `_tag`, no status fields. */
+function taggedNotFound(sessionID: string): Error {
+  return Object.assign(new Error(`Session not found: ${sessionID}`), { _tag: "SessionNotFoundError", sessionID })
+}
+
 function notFound(sessionID: string): Error {
   // Shape of the installed client's `ClientError` for an unexpected 404 status.
   return Object.assign(new Error(`UnexpectedStatus: 404`), { status: 404, sessionID })
@@ -102,6 +107,8 @@ export class FakeClient implements HarvestClient {
   messageCalls: Parameters<HarvestClient["message"]["list"]>[0][] = []
   /** Session ids whose metadata read fails for a reason other than not-found. */
   getErrors = new Set<string>()
+  /** Throw the typed `SessionNotFoundError` instead of a status-bearing 404. */
+  taggedNotFound = false
   /** Session ids whose message read fails for a reason other than a vanished session. */
   scanErrors = new Set<string>()
   listingDelay: (() => Promise<void>) | undefined
@@ -145,7 +152,7 @@ export class FakeClient implements HarvestClient {
     get: async (input: { sessionID: string }): Promise<SessionMeta> => {
       if (this.getErrors.has(input.sessionID)) throw new Error("metadata unavailable")
       const entry = this.fixture(input.sessionID)
-      if (entry === undefined) throw notFound(input.sessionID)
+      if (entry === undefined) throw this.taggedNotFound ? taggedNotFound(input.sessionID) : notFound(input.sessionID)
       return entry.meta
     },
   }

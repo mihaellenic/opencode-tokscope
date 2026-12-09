@@ -81,6 +81,8 @@ export interface HistoryLogEvent {
   attempt: number
   sessionsRead: number
   messagesRead: number
+  /** Error class or tag of the failed attempt (retry/failure only); never the message or identifiers. */
+  error?: string
 }
 
 /** Operations that read through the client and therefore retry and count records. */
@@ -254,10 +256,19 @@ function matchesScope(sessionDirectory: string | undefined, directoryFilter: str
  */
 function isNotFound(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false
-  const fields = error as { status?: unknown; statusCode?: unknown; cause?: object; message?: unknown }
+  const fields = error as { _tag?: unknown; status?: unknown; statusCode?: unknown; cause?: object; message?: unknown }
+  if (fields._tag === "SessionNotFoundError") return true
   if (fields.status === 404 || fields.statusCode === 404) return true
   if ((fields.cause as { status?: unknown } | undefined)?.status === 404) return true
   return typeof fields.message === "string" && /(?:^|\D)404(?:\D|$)/.test(fields.message)
+}
+
+/** Short, non-sensitive label for a thrown value: its `_tag` or class name. */
+function errorTag(error: unknown): string {
+  if (typeof error !== "object" || error === null) return typeof error
+  const fields = error as { _tag?: unknown; name?: unknown }
+  if (typeof fields._tag === "string") return fields._tag
+  return typeof fields.name === "string" ? fields.name : "unknown"
 }
 
 /**
@@ -364,8 +375,9 @@ export function createHistoryService(deps: {
   ): Promise<T | typeof CANCELLED> {
     const scope = readScope(client)
     const operationStartedAt = now()
-    const report = (outcome: HistoryLogEvent["outcome"], attemptNumber: number): void =>
+    const report = (outcome: HistoryLogEvent["outcome"], attemptNumber: number, error?: unknown): void =>
       emit({
+        ...(error === undefined ? {} : { error: errorTag(error) }),
         operation,
         outcome,
         durationMs: now() - operationStartedAt,
@@ -389,10 +401,10 @@ export function createHistoryService(deps: {
         }
         const waitMs = ACQUISITION_RETRY_DELAYS_MS[attemptNumber - 1]
         if (waitMs === undefined || !watching()) {
-          report("failure", attemptNumber)
+          report("failure", attemptNumber, error)
           throw error
         }
-        report("retry", attemptNumber)
+        report("retry", attemptNumber, error)
         const waited = await waitForRetry(waitMs)
         // Re-checked once the wait is over: a release or reset that landed while it fired must not
         // restart acquisition, or the pass would read the client again after a teardown.
@@ -882,8 +894,8 @@ export function createHistoryService(deps: {
 
   /**
    * Authoritative existence check for inventory verification. Only a definite not-found authorizes
-   * removal; any other outcome is an acquisition failure the owning inventory retries, so transport and
-   * authorization errors never remove anything.
+   * removal; any other outcome leaves that session unverified, so transport and authorization errors
+   * never remove anything and never abort the rest of the pass.
    */
   async function probeSession(scope: ReadScope, sessionID: string): Promise<"present" | "missing" | "unknown"> {
     const get = scope.client.session.get
@@ -893,7 +905,8 @@ export function createHistoryService(deps: {
       return "present"
     } catch (error) {
       if (isNotFound(error)) return "missing"
-      throw error
+      // One inconclusive probe must not abort the pass: the session stays cached and unverified.
+      return "unknown"
     }
   }
 

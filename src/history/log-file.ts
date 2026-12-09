@@ -31,6 +31,7 @@ export function createHistoryFileLogger(path = historyLogPath()): {
         attempt: event.attempt,
         sessionsRead: event.sessionsRead,
         messagesRead: event.messagesRead,
+        ...(event.error === undefined ? {} : { error: event.error }),
       }) + "\n"
       pending = pending.then(async () => {
         await mkdir(dirname(path), { recursive: true })
